@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rebench-stp"
+version = "0.0.1"
+description = "Deterministic offline STEP-to-CAD scoring engine for REBench-STP"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "numpy",
+    "manifold3d",
+    "point-cloud-utils",
+]
+
+[project.scripts]
+rebench-stp = "cli:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+py-modules = ["cli", "evaluator", "schema", "scorer", "worker"]
