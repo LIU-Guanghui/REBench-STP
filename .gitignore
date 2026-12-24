@@ -1,15 +1,6 @@
 __pycache__/
-*.py[cod]
-*.egg-info/
-.eggs/
-build/
-dist/
-.venv/
-venv/
 .idea/
-.vscode/
-.DS_Store
-Thumbs.db
-*.FCBak
+.venv/
+dataset/
 results/
 submissions/
