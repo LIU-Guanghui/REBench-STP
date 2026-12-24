@@ -74,9 +74,23 @@ python src/cli.py batch --dataset ./dataset
 
 ### 综合总分
 
-$$S_{\text{total}} = \begin{cases} 0, & \text{任一前置校验未通过} \\ S_{\text{geom}} \cdot \big(0.80 + 0.20\,S_{\text{param}}\big), & \text{全部前置校验通过} \end{cases}$$
+$$
+S_{\text{total}} = \begin{cases}
+0, & \text{任一前置校验未通过} \\
+S_{\text{geom}} \cdot (0.80 + 0.20 S_{\text{param}}), & \text{全部前置校验通过}
+\end{cases}
+$$
 
-$$S_{\text{geom}} = 0.50\,S_{\text{surf}} + 0.50\,S_{\text{vol}}, \qquad S_{\text{param}} = \begin{cases} s_{\text{clean}}, & \text{无参与建模草图} \\ 0.50\,S_{\text{sketch}} + 0.50\,s_{\text{clean}}, & \text{含参与建模草图} \end{cases}$$
+$$
+S_{\text{geom}} = 0.50 S_{\text{surf}} + 0.50 S_{\text{vol}}
+$$
+
+$$
+S_{\text{param}} = \begin{cases}
+s_{\text{clean}}, & \text{无参与建模草图} \\
+0.50 S_{\text{sketch}} + 0.50 s_{\text{clean}}, & \text{含参与建模草图}
+\end{cases}
+$$
 
 ### 第一层：有效性校验（P0 + G0）
 
@@ -87,20 +101,36 @@ $$S_{\text{geom}} = 0.50\,S_{\text{surf}} + 0.50\,S_{\text{vol}}, \qquad S_{\tex
 
 ### 第二层：原位几何相似度（$S_{\text{geom}}$）
 
-- **表面相似度 $S_{\text{surf}}$（权重 0.50）**：在两侧表面均匀采样后计算精确双向 Point-to-Mesh 距离与法向一致性：
-  $$S_{\text{surf}} = 0.70\,S_{F_1} + 0.30\,S_{\text{HD}}$$
-  - **$S_{F_1}$**：在表面法向夹角不超过 $20^\circ$ 的约束下，按细、中、粗三档自适应距离容差计算双向表面 $F_1$ 并取等权平均。
-  - **$S_{\text{HD}}$**：取双向最大 Hausdorff 距离（对局部漏特征、偏位敏感），经对数衰减映射为 $[0, 1]$ 得分。
-- **体积重合度 $S_{\text{vol}}$（权重 0.50）**：在 manifold3d 中对封闭流形实体计算双向布尔交并比：
-  $$S_{\text{vol}} = \frac{V(S \cap T)}{V(S \cup T)}$$
+**表面相似度 $S_{\text{surf}}$（权重 0.50）**：在两侧表面均匀采样后计算精确双向 Point-to-Mesh 距离与法向一致性：
+
+$$
+S_{\text{surf}} = 0.70 S_{F_1} + 0.30 S_{\text{HD}}
+$$
+
+- **$S_{F_1}$**：在表面法向夹角不超过 $20^\circ$ 的约束下，按细、中、粗三档自适应距离容差计算双向表面 $F_1$ 并取等权平均。
+- **$S_{\text{HD}}$**：取双向最大 Hausdorff 距离（对局部漏特征、偏位敏感），经对数衰减映射为 $[0, 1]$ 得分。
+
+**体积重合度 $S_{\text{vol}}$（权重 0.50）**：在 manifold3d 中对封闭流形实体计算双向布尔交并比：
+
+$$
+S_{\text{vol}} = \frac{V(S \cap T)}{V(S \cup T)}
+$$
 
 ### 第三层：纯静态参数化质量（$S_{\text{param}}$）
 
-- **草图质量 $S_{\text{sketch}}$**：评估参与建模的每张草图的约束完整性——若草图求解报错、存在约束冲突/冗余或零约束，则该草图计 0 分；否则根据未约束自由度 $\text{DOF}$（按图元数 $N_{\text{geom}}$ 归一化）和 Block 固定约束占比计算得分并取平均（不含草图的纯基元零件豁免，由 $s_{\text{clean}}$ 单独计分）：
-  $$c_k = \frac{1}{1 + \dfrac{\max(\text{DOF}, 0)}{\max(1.0,\; 0.25\,N_{\text{geom}})}}, \qquad s_k = c_k \cdot \max\!\left(0,\; 1 - \frac{n_{\text{block}}}{\max(N_{\text{geom}}, 1)}\right)$$
-- **特征树清洁度 $s_{\text{clean}}$**：衡量建模树是否整洁无冗余，按有效建模特征数 $N_{\text{valid}}$ 占全部相关对象（含多余空 Body 数 $n_{\text{empty}}$ 与未被引用的孤儿对象数 $n_{\text{orphan}}$）的比例计算：
-  $$s_{\text{clean}} = \frac{N_{\text{valid}}}{N_{\text{valid}} + n_{\text{empty}} + n_{\text{orphan}}}$$
-- **特征建模与参数化合理性（规划中）**：同一零件往往可由多种合法的特征树构建，但在特征划分、建模顺序、参数关联与可编辑性上仍有明显优劣之分；当前版本仅覆盖草图约束与特征树清洁度，更细粒度的特征建模质量评价将在后续版本补充。
+**草图质量 $S_{\text{sketch}}$**：评估参与建模的每张草图的约束完整性——若草图求解报错、存在约束冲突/冗余或零约束，则该草图计 0 分；否则根据未约束自由度 $\text{DOF}$（按图元数 $N_{\text{geom}}$ 归一化）和 Block 固定约束占比计算得分并取平均（不含草图的纯基元零件豁免，由 $s_{\text{clean}}$ 单独计分）：
+
+$$
+c_k = \frac{1}{1 + \dfrac{\max(\text{DOF}, 0)}{\max(1.0, 0.25 N_{\text{geom}})}}, \qquad s_k = c_k \cdot \max\left(0, 1 - \frac{n_{\text{block}}}{\max(N_{\text{geom}}, 1)}\right)
+$$
+
+**特征树清洁度 $s_{\text{clean}}$**：衡量建模树是否整洁无冗余，按有效建模特征数 $N_{\text{valid}}$ 占全部相关对象（含多余空 Body 数 $n_{\text{empty}}$ 与未被引用的孤儿对象数 $n_{\text{orphan}}$）的比例计算：
+
+$$
+s_{\text{clean}} = \frac{N_{\text{valid}}}{N_{\text{valid}} + n_{\text{empty}} + n_{\text{orphan}}}
+$$
+
+**特征建模与参数化合理性（规划中）**：同一零件往往可由多种合法的特征树构建，但在特征划分、建模顺序、参数关联与可编辑性上仍有明显优劣之分；当前版本仅覆盖草图约束与特征树清洁度，更细粒度的特征建模质量评价将在后续版本补充。
 
 ### 批量汇总
 

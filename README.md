@@ -74,9 +74,23 @@ Each candidate native `.FCStd` solid $T$ is scored deterministically against its
 
 ### Total Score
 
-$$S_{\text{total}} = \begin{cases} 0, & \text{any pre-check fails} \\ S_{\text{geom}} \cdot \big(0.80 + 0.20\,S_{\text{param}}\big), & \text{all pre-checks pass} \end{cases}$$
+$$
+S_{\text{total}} = \begin{cases}
+0, & \text{any pre-check fails} \\
+S_{\text{geom}} \cdot (0.80 + 0.20 S_{\text{param}}), & \text{all pre-checks pass}
+\end{cases}
+$$
 
-$$S_{\text{geom}} = 0.50\,S_{\text{surf}} + 0.50\,S_{\text{vol}}, \qquad S_{\text{param}} = \begin{cases} s_{\text{clean}}, & \text{no participating sketch} \\ 0.50\,S_{\text{sketch}} + 0.50\,s_{\text{clean}}, & \text{with participating sketches} \end{cases}$$
+$$
+S_{\text{geom}} = 0.50 S_{\text{surf}} + 0.50 S_{\text{vol}}
+$$
+
+$$
+S_{\text{param}} = \begin{cases}
+s_{\text{clean}}, & \text{no participating sketch} \\
+0.50 S_{\text{sketch}} + 0.50 s_{\text{clean}}, & \text{with participating sketches}
+\end{cases}
+$$
 
 ### Layer 1: Validity Checks (P0 + G0)
 
@@ -87,20 +101,36 @@ If any check fails, $S_{\text{total}} = 0$, subsequent scoring is skipped, and t
 
 ### Layer 2: In-Place Geometric Similarity ($S_{\text{geom}}$)
 
-- **Surface Similarity $S_{\text{surf}}$ (weight 0.50):** Uniformly samples both surfaces and computes exact bidirectional Point-to-Mesh distances and normal alignment:
-  $$S_{\text{surf}} = 0.70\,S_{F_1} + 0.30\,S_{\text{HD}}$$
-  - **$S_{F_1}$:** Equal-weight mean of bidirectional surface $F_1$ across fine, medium, and coarse adaptive distance tolerances under a $20^\circ$ surface normal angle constraint.
-  - **$S_{\text{HD}}$:** Bidirectional maximum Hausdorff distance (sensitive to missing features or positional offsets), mapped via logarithmic decay into $[0, 1]$.
-- **Volume Overlap $S_{\text{vol}}$ (weight 0.50):** Bidirectional boolean IoU of the closed manifold solids in manifold3d:
-  $$S_{\text{vol}} = \frac{V(S \cap T)}{V(S \cup T)}$$
+**Surface Similarity $S_{\text{surf}}$ (weight 0.50):** Uniformly samples both surfaces and computes exact bidirectional Point-to-Mesh distances and normal alignment:
+
+$$
+S_{\text{surf}} = 0.70 S_{F_1} + 0.30 S_{\text{HD}}
+$$
+
+- **$S_{F_1}$:** Equal-weight mean of bidirectional surface $F_1$ across fine, medium, and coarse adaptive distance tolerances under a $20^\circ$ surface normal angle constraint.
+- **$S_{\text{HD}}$:** Bidirectional maximum Hausdorff distance (sensitive to missing features or positional offsets), mapped via logarithmic decay into $[0, 1]$.
+
+**Volume Overlap $S_{\text{vol}}$ (weight 0.50):** Bidirectional boolean IoU of the closed manifold solids in manifold3d:
+
+$$
+S_{\text{vol}} = \frac{V(S \cap T)}{V(S \cup T)}
+$$
 
 ### Layer 3: Static Parametric Quality ($S_{\text{param}}$)
 
-- **Sketch Quality $S_{\text{sketch}}$:** Evaluates constraint completeness for each sketch referenced in modeling—any sketch with solve errors, conflicting or redundant constraints, or zero constraints scores 0; otherwise each sketch is scored from its remaining degrees of freedom $\text{DOF}$ (normalized by geometry count $N_{\text{geom}}$) and the fraction of Block constraints, then averaged (primitive-only parts without sketches are exempt and scored by $s_{\text{clean}}$ alone):
-  $$c_k = \frac{1}{1 + \dfrac{\max(\text{DOF}, 0)}{\max(1.0,\; 0.25\,N_{\text{geom}})}}, \qquad s_k = c_k \cdot \max\!\left(0,\; 1 - \frac{n_{\text{block}}}{\max(N_{\text{geom}}, 1)}\right)$$
-- **Feature Tree Cleanliness $s_{\text{clean}}$:** Measures how clean the feature tree is, computed as the ratio of valid modeling features $N_{\text{valid}}$ to all relevant objects including extra empty Body objects $n_{\text{empty}}$ and unreferenced orphan objects $n_{\text{orphan}}$:
-  $$s_{\text{clean}} = \frac{N_{\text{valid}}}{N_{\text{valid}} + n_{\text{empty}} + n_{\text{orphan}}}$$
-- **Feature Modeling & Parametric Rationality (Planned):** The same part can often be built by multiple valid feature trees that still differ substantially in feature decomposition, modeling order, parameter coupling, and editability. The current version evaluates sketch constraints and feature-tree cleanliness; finer-grained feature modeling quality metrics are planned for future releases.
+**Sketch Quality $S_{\text{sketch}}$:** Evaluates constraint completeness for each sketch referenced in modeling—any sketch with solve errors, conflicting or redundant constraints, or zero constraints scores 0; otherwise each sketch is scored from its remaining degrees of freedom $\text{DOF}$ (normalized by geometry count $N_{\text{geom}}$) and the fraction of Block constraints, then averaged (primitive-only parts without sketches are exempt and scored by $s_{\text{clean}}$ alone):
+
+$$
+c_k = \frac{1}{1 + \dfrac{\max(\text{DOF}, 0)}{\max(1.0, 0.25 N_{\text{geom}})}}, \qquad s_k = c_k \cdot \max\left(0, 1 - \frac{n_{\text{block}}}{\max(N_{\text{geom}}, 1)}\right)
+$$
+
+**Feature Tree Cleanliness $s_{\text{clean}}$:** Measures how clean the feature tree is, computed as the ratio of valid modeling features $N_{\text{valid}}$ to all relevant objects including extra empty Body objects $n_{\text{empty}}$ and unreferenced orphan objects $n_{\text{orphan}}$:
+
+$$
+s_{\text{clean}} = \frac{N_{\text{valid}}}{N_{\text{valid}} + n_{\text{empty}} + n_{\text{orphan}}}
+$$
+
+**Feature Modeling & Parametric Rationality (Planned):** The same part can often be built by multiple valid feature trees that still differ substantially in feature decomposition, modeling order, parameter coupling, and editability. The current version evaluates sketch constraints and feature-tree cleanliness; finer-grained feature modeling quality metrics are planned for future releases.
 
 ### Batch Aggregation
 
